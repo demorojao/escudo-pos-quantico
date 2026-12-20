@@ -1,0 +1,597 @@
+{
+  "formato": "escudo-cbom-simplificado/0.1 (inspirado no CycloneDX CBOM; não compatível)",
+  "ferramenta": "escudo-pos-quantico 0.1.0",
+  "projeto": "Loja Fictícia (demo)",
+  "gerado_em": "20/12/2026 (data fixa da demo)",
+  "resumo": {
+    "arquivos_analisados": 15,
+    "arquivos_ignorados": 0,
+    "linhas_suprimidas": 1,
+    "achados": 30,
+    "achados_por_risco": {
+      "vulneravel_quantico": 21,
+      "fraco_classico": 4,
+      "pos_quantico": 4,
+      "informativo": 1
+    },
+    "ativos": 24,
+    "ativos_por_prioridade": {
+      "P1": 11,
+      "P2": 8,
+      "P3": 1,
+      "OK": 4
+    }
+  },
+  "ativos": [
+    {
+      "id": "CRIPTO-001",
+      "algoritmo": "ECDH",
+      "primitiva": "troca_de_chaves",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P1",
+      "esforco": "médio",
+      "substituto": "ML-KEM-768 (FIPS 203); em TLS 1.3, o grupo híbrido X25519MLKEM768",
+      "justificativa": "troca de chaves/cifra vulnerável: tráfego gravado hoje pode ser decifrado no futuro",
+      "finalidade_provavel": [
+        "dados em repouso"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "servicos/backup/Cofre.java",
+          "linha": 13,
+          "regra": "JAVA-JCA",
+          "trecho": "return KeyAgreement.getInstance(\"ECDH\");",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-002",
+      "algoritmo": "ECDH",
+      "primitiva": "troca_de_chaves",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P1",
+      "esforco": "médio",
+      "substituto": "ML-KEM-768 (FIPS 203); em TLS 1.3, o grupo híbrido X25519MLKEM768",
+      "justificativa": "troca de chaves/cifra vulnerável: tráfego gravado hoje pode ser decifrado no futuro",
+      "finalidade_provavel": [
+        "troca de chaves"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "servicos/notificacoes/canal.js",
+          "linha": 5,
+          "regra": "JS-ECDH",
+          "trecho": "const ecdh = crypto.createECDH('prime256v1');",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-003",
+      "algoritmo": "ECDH (X25519:prime256v1)",
+      "primitiva": "troca_de_chaves",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P1",
+      "esforco": "baixo",
+      "substituto": "Colocar X25519MLKEM768 primeiro, mantendo X25519 como fallback",
+      "justificativa": "troca de chaves/cifra vulnerável: tráfego gravado hoje pode ser decifrado no futuro",
+      "finalidade_provavel": [
+        "transporte (TLS)"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "infra/nginx/loja.conf",
+          "linha": 9,
+          "regra": "TLS-GRUPOS",
+          "trecho": "ssl_ecdh_curve      X25519:prime256v1;",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-004",
+      "algoritmo": "ECDH/DH (SSH)",
+      "primitiva": "troca_de_chaves",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P1",
+      "esforco": "baixo",
+      "substituto": "mlkem768x25519-sha256 (OpenSSH 9.9+) ou sntrup761x25519-sha512",
+      "justificativa": "troca de chaves/cifra vulnerável: tráfego gravado hoje pode ser decifrado no futuro",
+      "finalidade_provavel": [
+        "acesso SSH"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "infra/ssh/sshd_config",
+          "linha": 4,
+          "regra": "SSH-KEX",
+          "trecho": "KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha256",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-005",
+      "algoritmo": "ECDHE/DHE/RSA (TLS 1.2)",
+      "primitiva": "troca_de_chaves",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P1",
+      "esforco": "baixo",
+      "substituto": "TLS 1.3 com grupo híbrido X25519MLKEM768 (OpenSSL 3.5+)",
+      "justificativa": "troca de chaves/cifra vulnerável: tráfego gravado hoje pode ser decifrado no futuro",
+      "finalidade_provavel": [
+        "transporte (TLS)"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "infra/nginx/loja.conf",
+          "linha": 8,
+          "regra": "TLS-CIFRAS-CLASSICAS",
+          "trecho": "ssl_ciphers         ECDHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384;",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-006",
+      "algoritmo": "MD5/SHA-1",
+      "primitiva": "hash",
+      "risco": "fraco_classico",
+      "prioridade": "P1",
+      "esforco": "médio",
+      "substituto": "SHA-256 ou SHA-3",
+      "justificativa": "fraco hoje, mesmo sem computador quântico",
+      "finalidade_provavel": [
+        "dados em repouso"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "api/pagamentos/cofre.py",
+          "linha": 15,
+          "regra": "PY-HASH-FRACO",
+          "trecho": "return hashlib.sha1(pedido_id.encode()).hexdigest()",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-007",
+      "algoritmo": "RSA",
+      "primitiva": "cifra_assimetrica",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P1",
+      "esforco": "médio",
+      "substituto": "ML-KEM-768 (FIPS 203); em TLS 1.3, o grupo híbrido X25519MLKEM768",
+      "justificativa": "troca de chaves/cifra vulnerável: tráfego gravado hoje pode ser decifrado no futuro",
+      "finalidade_provavel": [
+        "dados em repouso"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "api/pagamentos/cofre.py",
+          "linha": 10,
+          "regra": "PY-RSA-OAEP",
+          "trecho": "oaep = padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(), label=None)",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-008",
+      "algoritmo": "RSA",
+      "primitiva": "assinatura",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P1",
+      "esforco": "alto",
+      "substituto": "ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205), com período híbrido/dual onde o ecossistema exigir",
+      "justificativa": "certificado válido além de 2030, quando RSA/ECC passam a ser obsoletos (NIST IR 8547)",
+      "finalidade_provavel": [
+        "certificado X.509"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "certs/api.crt",
+          "linha": 1,
+          "regra": "PEM-CERTIFICADO",
+          "trecho": "bloco PEM na linha 1",
+          "detalhe": "certificado RSA-2048, assinatura com sha256, válido até 01/01/2032 (além de 2030)"
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-009",
+      "algoritmo": "TLS < 1.2",
+      "primitiva": "configuracao_tls",
+      "risco": "fraco_classico",
+      "prioridade": "P1",
+      "esforco": "baixo",
+      "substituto": "Mínimo TLS 1.2, preferencialmente só TLS 1.3",
+      "justificativa": "fraco hoje, mesmo sem computador quântico",
+      "finalidade_provavel": [
+        "agente / integração de ferramentas"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "agente/config.yaml",
+          "linha": 9,
+          "regra": "TLS-PROTOCOLO-FRACO",
+          "trecho": "tls_min_version: TLSv1.1",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-010",
+      "algoritmo": "TLS < 1.2",
+      "primitiva": "configuracao_tls",
+      "risco": "fraco_classico",
+      "prioridade": "P1",
+      "esforco": "baixo",
+      "substituto": "Mínimo TLS 1.2, preferencialmente só TLS 1.3",
+      "justificativa": "fraco hoje, mesmo sem computador quântico",
+      "finalidade_provavel": [
+        "transporte (TLS)"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "infra/nginx/loja.conf",
+          "linha": 7,
+          "regra": "TLS-PROTOCOLO-FRACO",
+          "trecho": "ssl_protocols       TLSv1 TLSv1.1 TLSv1.2;",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-011",
+      "algoritmo": "none",
+      "primitiva": "assinatura",
+      "risco": "fraco_classico",
+      "prioridade": "P1",
+      "esforco": "médio",
+      "substituto": "Remover \"none\" e fixar o algoritmo esperado no verificador",
+      "justificativa": "fraco hoje, mesmo sem computador quântico",
+      "finalidade_provavel": [
+        "assinatura / autenticação"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "servicos/notificacoes/canal.js",
+          "linha": 13,
+          "regra": "JWT-NONE",
+          "trecho": "return jwt.verify(token, chave, { algorithms: ['ES256', 'none'] });",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-012",
+      "algoritmo": "ECDSA",
+      "primitiva": "assinatura",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P2",
+      "esforco": "médio",
+      "substituto": "ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205), com período híbrido/dual onde o ecossistema exigir",
+      "justificativa": "assinatura vulnerável: obsoleta após 2030 e proibida após 2035 (NIST IR 8547)",
+      "finalidade_provavel": [
+        "assinatura de webhooks"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "api/webhooks/assinatura.py",
+          "linha": 6,
+          "regra": "PY-ECDSA",
+          "trecho": "CHAVE_WEBHOOK = ec.generate_private_key(ec.SECP256R1())",
+          "detalhe": ""
+        },
+        {
+          "arquivo": "api/webhooks/assinatura.py",
+          "linha": 10,
+          "regra": "PY-ECDSA",
+          "trecho": "return CHAVE_WEBHOOK.sign(corpo, ec.ECDSA(hashes.SHA256()))",
+          "detalhe": ""
+        },
+        {
+          "arquivo": "chaves/webhook_publica.pem",
+          "linha": 1,
+          "regra": "PEM-CHAVE-PUBLICA",
+          "trecho": "bloco PEM na linha 1",
+          "detalhe": "chave pública curva secp256r1"
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-013",
+      "algoritmo": "ECDSA",
+      "primitiva": "assinatura",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P2",
+      "esforco": "alto",
+      "substituto": "ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205), com período híbrido/dual onde o ecossistema exigir; para JWT, acompanhar a padronização de ML-DSA em JOSE",
+      "justificativa": "assinatura vulnerável: obsoleta após 2030 e proibida após 2035 (NIST IR 8547)",
+      "finalidade_provavel": [
+        "assinatura / autenticação"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "servicos/notificacoes/canal.js",
+          "linha": 9,
+          "regra": "JWT-ASSIMETRICO",
+          "trecho": "return jwt.sign({ sub: parceiroId }, chave, { algorithm: 'ES256' });",
+          "detalhe": ""
+        },
+        {
+          "arquivo": "servicos/notificacoes/canal.js",
+          "linha": 13,
+          "regra": "JWT-ASSIMETRICO",
+          "trecho": "return jwt.verify(token, chave, { algorithms: ['ES256', 'none'] });",
+          "detalhe": ""
+        },
+        {
+          "arquivo": "servicos/relatorios/main.go",
+          "linha": 5,
+          "regra": "GO-IMPORT",
+          "trecho": "\"crypto/ecdsa\"",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-014",
+      "algoritmo": "RSA",
+      "primitiva": "assinatura",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P2",
+      "esforco": "alto",
+      "substituto": "ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205), com período híbrido/dual onde o ecossistema exigir",
+      "justificativa": "assinatura vulnerável: obsoleta após 2030 e proibida após 2035 (NIST IR 8547)",
+      "finalidade_provavel": [
+        "autenticação / tokens"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "api/auth/tokens.py",
+          "linha": 6,
+          "regra": "PY-RSA-CHAVE",
+          "trecho": "CHAVE_SESSAO = rsa.generate_private_key(public_exponent=65537, key_size=2048)",
+          "detalhe": ""
+        },
+        {
+          "arquivo": "api/auth/tokens.py",
+          "linha": 10,
+          "regra": "JWT-ASSIMETRICO",
+          "trecho": "return jwt.encode({\"sub\": usuario_id}, CHAVE_SESSAO, algorithm=\"RS256\")",
+          "detalhe": ""
+        },
+        {
+          "arquivo": "api/auth/tokens.py",
+          "linha": 14,
+          "regra": "JWT-ASSIMETRICO",
+          "trecho": "return jwt.decode(token, CHAVE_SESSAO.public_key(), algorithms=[\"RS256\"])",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-015",
+      "algoritmo": "ECDSA",
+      "primitiva": "assinatura",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P2",
+      "esforco": "alto",
+      "substituto": "ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205), com período híbrido/dual onde o ecossistema exigir; para JWT, acompanhar a padronização de ML-DSA em JOSE",
+      "justificativa": "assinatura vulnerável: obsoleta após 2030 e proibida após 2035 (NIST IR 8547)",
+      "finalidade_provavel": [
+        "agente / integração de ferramentas"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "agente/config.yaml",
+          "linha": 5,
+          "regra": "JWT-ASSIMETRICO",
+          "trecho": "algorithm: ES256          # assinatura dos eventos enviados ao painel",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-016",
+      "algoritmo": "Ed25519",
+      "primitiva": "assinatura",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P2",
+      "esforco": "baixo",
+      "substituto": "ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205), com período híbrido/dual onde o ecossistema exigir",
+      "justificativa": "assinatura vulnerável: obsoleta após 2030 e proibida após 2035 (NIST IR 8547)",
+      "finalidade_provavel": [
+        "acesso SSH"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "infra/ssh/authorized_keys",
+          "linha": 2,
+          "regra": "SSH-CHAVE-PUBLICA",
+          "trecho": "ssh-ed25519 […] ana@notebook-ficticio",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-017",
+      "algoritmo": "Ed25519",
+      "primitiva": "assinatura",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P2",
+      "esforco": "médio",
+      "substituto": "ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205), com período híbrido/dual onde o ecossistema exigir",
+      "justificativa": "assinatura vulnerável: obsoleta após 2030 e proibida após 2035 (NIST IR 8547)",
+      "finalidade_provavel": [
+        "assinatura / autenticação"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "servicos/notificacoes/canal.js",
+          "linha": 6,
+          "regra": "JS-PAR-DE-CHAVES",
+          "trecho": "const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-018",
+      "algoritmo": "RSA",
+      "primitiva": "assinatura",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P2",
+      "esforco": "baixo",
+      "substituto": "ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205), com período híbrido/dual onde o ecossistema exigir",
+      "justificativa": "assinatura vulnerável: obsoleta após 2030 e proibida após 2035 (NIST IR 8547)",
+      "finalidade_provavel": [
+        "acesso SSH"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "infra/ssh/authorized_keys",
+          "linha": 1,
+          "regra": "SSH-CHAVE-PUBLICA",
+          "trecho": "ssh-rsa […] deploy@ci-ficticio",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-019",
+      "algoritmo": "RSA",
+      "primitiva": "assinatura",
+      "risco": "vulneravel_quantico",
+      "prioridade": "P2",
+      "esforco": "médio",
+      "substituto": "ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205), com período híbrido/dual onde o ecossistema exigir",
+      "justificativa": "assinatura vulnerável: obsoleta após 2030 e proibida após 2035 (NIST IR 8547)",
+      "finalidade_provavel": [
+        "dados em repouso"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "servicos/backup/Cofre.java",
+          "linha": 9,
+          "regra": "JAVA-JCA",
+          "trecho": "return KeyPairGenerator.getInstance(\"RSA\");",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-020",
+      "algoritmo": "certificado X.509",
+      "primitiva": "material_de_chave",
+      "risco": "informativo",
+      "prioridade": "P3",
+      "esforco": "baixo",
+      "substituto": "Conferir o algoritmo da chave do certificado (o Escudo analisa .pem/.crt no repositório)",
+      "justificativa": "referência a conferir manualmente",
+      "finalidade_provavel": [
+        "transporte (TLS)"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "infra/nginx/loja.conf",
+          "linha": 6,
+          "regra": "TLS-CERTIFICADO-REF",
+          "trecho": "ssl_certificate     /etc/ssl/loja/api.crt;",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-021",
+      "algoritmo": "ML-DSA/SLH-DSA",
+      "primitiva": "assinatura",
+      "risco": "pos_quantico",
+      "prioridade": "OK",
+      "esforco": "médio",
+      "substituto": "—",
+      "justificativa": "já usa algoritmo pós-quântico/híbrido",
+      "finalidade_provavel": [
+        "assinatura / autenticação"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "api/futuro_pq.py",
+          "linha": 6,
+          "regra": "PQ-ASSINATURA",
+          "trecho": "ASSINADOR = oqs.Signature(\"ML-DSA-65\")",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-022",
+      "algoritmo": "ML-KEM",
+      "primitiva": "troca_de_chaves",
+      "risco": "pos_quantico",
+      "prioridade": "OK",
+      "esforco": "médio",
+      "substituto": "—",
+      "justificativa": "já usa algoritmo pós-quântico/híbrido",
+      "finalidade_provavel": [
+        "troca de chaves"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "api/futuro_pq.py",
+          "linha": 5,
+          "regra": "PQ-KEM",
+          "trecho": "KEM = oqs.KeyEncapsulation(\"ML-KEM-768\")",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-023",
+      "algoritmo": "X25519MLKEM768 (híbrido)",
+      "primitiva": "troca_de_chaves",
+      "risco": "pos_quantico",
+      "prioridade": "OK",
+      "esforco": "baixo",
+      "substituto": "Colocar X25519MLKEM768 primeiro, mantendo X25519 como fallback",
+      "justificativa": "já usa algoritmo pós-quântico/híbrido",
+      "finalidade_provavel": [
+        "agente / integração de ferramentas"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "agente/config.yaml",
+          "linha": 12,
+          "regra": "TLS-GRUPOS",
+          "trecho": "ecdh_curve: X25519MLKEM768:X25519",
+          "detalhe": ""
+        }
+      ]
+    },
+    {
+      "id": "CRIPTO-024",
+      "algoritmo": "X25519MLKEM768 (híbrido)",
+      "primitiva": "troca_de_chaves",
+      "risco": "pos_quantico",
+      "prioridade": "OK",
+      "esforco": "baixo",
+      "substituto": "Colocar X25519MLKEM768 primeiro, mantendo X25519 como fallback",
+      "justificativa": "já usa algoritmo pós-quântico/híbrido",
+      "finalidade_provavel": [
+        "transporte (TLS)"
+      ],
+      "ocorrencias": [
+        {
+          "arquivo": "infra/nginx/interno.conf",
+          "linha": 7,
+          "regra": "TLS-GRUPOS",
+          "trecho": "ssl_conf_command Groups X25519MLKEM768:X25519;",
+          "detalhe": ""
+        }
+      ]
+    }
+  ]
+}

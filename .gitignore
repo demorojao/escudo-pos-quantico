@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Relatórios de projetos reais: ficam fora do repositório (só a demo vai em docs/)
+reports/*
+!reports/.gitkeep
+
+# Segredos — nunca versionar
+.env
+.env.*
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ecdsa
+id_ed25519
+
+# Editor/SO
+.vscode/
+.idea/
+.DS_Store

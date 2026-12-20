@@ -1,0 +1,14 @@
+# DEMO FICTÍCIA — configuração do agente de atendimento e das ferramentas (MCP) que ele chama
+agente:
+  nome: atendente-loja-ficticia
+  webhook_saida:
+    algorithm: ES256          # assinatura dos eventos enviados ao painel
+  ferramentas_mcp:
+    catalogo:
+      url: https://catalogo.loja-ficticia.invalid/mcp
+      tls_min_version: TLSv1.1
+    pagamentos:
+      url: https://psp.loja-ficticia.invalid/mcp
+      ecdh_curve: X25519MLKEM768:X25519
+  grupos_de_permissao:
+    Groups: atendentes, gerentes

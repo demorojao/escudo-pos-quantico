@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "escudo-pos-quantico"
+version = "0.1.0"
+description = "Inventário de criptografia vulnerável a computador quântico (scanner estático, CBOM simplificado e plano de migração). Demo de portfólio."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "João Vitor Joukoski da Cruz" }]
+dependencies = ["cryptography>=42"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+escudo = "escudo_pq.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+extend-exclude = ["exemplos"]  # código fictício da demo: não roda de propósito
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
