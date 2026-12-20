@@ -113,7 +113,7 @@ def servidor_tls(tmp_path: Path):
 
 def test_tls_local_le_versao_e_certificado(servidor_tls) -> None:  # type: ignore[no-untyped-def]
     porta, ca = servidor_tls
-    r = verificar("localhost", porta, timeout=3, cafile=ca)
+    r = verificar("127.0.0.1", porta, timeout=3, cafile=ca)
     assert r.versao == "TLSv1.3" and r.chave_certificado == "RSA" and r.validade_apos_2030
     assert any("não é visível" in o for o in r.observacoes)  # limite documentado: grupo negociado
 
@@ -121,4 +121,36 @@ def test_tls_local_le_versao_e_certificado(servidor_tls) -> None:  # type: ignor
 def test_tls_nao_desliga_validacao_de_certificado(servidor_tls) -> None:  # type: ignore[no-untyped-def]
     porta, _ = servidor_tls
     with pytest.raises(ErroTLS, match="não desliga a validação"):
-        verificar("localhost", porta, timeout=3)  # sem a CA do teste: certificado autoassinado é recusado
+        verificar("127.0.0.1", porta, timeout=3)  # sem a CA do teste: certificado autoassinado é recusado
+
+
+# ------------------------------------------------------------------ achados da auditoria (checagem TLS)
+
+
+def test_tls_cafile_inexistente_vira_erro_claro(capsys) -> None:  # type: ignore[no-untyped-def]
+    assert main(["tls", "localhost", "--autorizado", "--cafile", "/nao/existe/ca.pem"]) == 2
+    assert "--cafile" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("ip", ["169.254.169.254", "0.0.0.0", "224.0.0.1", "fe80::1"])
+def test_tls_recusa_metadados_link_local_e_afins_sem_conectar(ip: str, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    def proibido(*a, **k):  # type: ignore[no-untyped-def]
+        raise AssertionError("não deveria abrir conexão")
+
+    monkeypatch.setattr(socket, "create_connection", proibido)
+    with pytest.raises(ErroTLS, match="recusado"):
+        verificar(ip, 443, timeout=2)
+
+
+def test_tls_conecta_a_um_unico_endereco(monkeypatch, servidor_tls) -> None:  # type: ignore[no-untyped-def]
+    porta, ca = servidor_tls
+    chamadas: list[tuple] = []
+    original = socket.create_connection
+
+    def contando(endereco, *a, **k):  # type: ignore[no-untyped-def]
+        chamadas.append(endereco)
+        return original(endereco, *a, **k)
+
+    monkeypatch.setattr(socket, "create_connection", contando)
+    verificar("127.0.0.1", porta, timeout=3, cafile=ca)
+    assert len(chamadas) == 1
