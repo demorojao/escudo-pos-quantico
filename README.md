@@ -53,9 +53,11 @@ pytest
   vulnerável.
 - **Supressão:** uma linha com `escudo: ignorar` é suprimida e **contada** no relatório. O próprio Escudo usa isso em
   duas linhas que só identificam o tipo de uma chave.
-- **Checagem TLS (opcional):** `escudo tls HOST --porta 443 --autorizado` faz **uma** conexão TLS comum, com
-  validação de certificado ligada e timeout de até 10 s. Sem `--autorizado`, recusa. Ela não varre portas, não tenta
-  downgrade e não desliga validação.
+- **Checagem TLS (opcional):** `escudo tls HOST --porta 443 --autorizado` resolve o nome uma vez, conecta a **um**
+  único endereço e faz **um** handshake TLS comum, com validação de certificado ligada e timeout de até 10 s.
+  - Sem `--autorizado`, recusa.
+  - Recusa endereços link-local (inclusive `169.254.169.254`, metadados de nuvem), multicast e não especificados.
+  - Não varre portas, não tenta downgrade e não desliga validação.
 
 ## O que detecta
 
@@ -98,6 +100,8 @@ pytest
   configurado fora do repositório).
 - **Contexto:** o scanner não diferencia "usar o algoritmo" de "comparar o tipo"; por isso existe a supressão. O "uso
   provável" é inferido pelo caminho do arquivo e pode errar.
+- **Algoritmo vindo de variável:** `jwt.encode(..., algorithm=ALG)` não é detectado. Suítes genéricas como
+  `ssl_ciphers HIGH` também não; só nomes explícitos.
 - **Linguagens:** só Python, JS/TS, Java/Kotlin, Go e arquivos de configuração comuns. Arquivos `.md` e `.txt` não são
   lidos.
 - **Checagem TLS:** o módulo `ssl` do Python **não mostra o grupo de troca de chaves negociado**. Por isso ela não
@@ -113,8 +117,13 @@ pytest
   `scripts/gerar_material_publico_demo.py`, que descarta as privadas. Há teste que falha se aparecer `PRIVATE KEY`
   em `exemplos/`.
 - Nenhum dado real e nenhum cliente: a Loja Fictícia usa domínios `.invalid`.
-- **CI:** gitleaks, ruff, pytest, geração da demo e **autoanálise**. O Escudo roda sobre o próprio código e falha se
-  aparecer criptografia vulnerável P2 ou mais alta.
+- **CI:**
+  - gitleaks e `pip-audit` (dependências);
+  - ruff e pytest em Python **3.11 e 3.13**;
+  - comparação de que o `docs/` versionado é exatamente o que a demo gera;
+  - **autoanálise:** o Escudo roda sobre o próprio código e falha se aparecer criptografia vulnerável P2 ou mais alta.
+- **Contrato, invariantes, modelo de ameaças e rollback:** em [CONTRATO.md](CONTRATO.md). **O que ainda não está
+  pronto:** em [BACKLOG.md](BACKLOG.md).
 
 ## Relação com a Bancada e o Balcão
 
@@ -125,12 +134,22 @@ pytest
   tokens. Se ela não puder ser trocada, o agente vence junto. O Escudo mostra onde está essa dependência. Os três são
   demos de portfólio, sem clientes reais.
 
-## Roadmap (nada aqui está pronto, exceto a v0.1)
+## Auditoria da v0.1
 
-- **v0.2:** saída compatível com CycloneDX CBOM; mais linguagens (C#, Rust); análise de `package.json` e
-  `requirements.txt` para bibliotecas criptográficas.
-- **v0.3:** checagem TLS que identifica o grupo negociado (via `openssl s_client` opcional); integração como
-  pre-commit.
+O código publicado foi auditado do zero (clone limpo). Achados e correções:
+- **Falsos positivos corrigidos:**
+  - `SSLProtocol all -SSLv3 -TLSv1` e `ssl_ciphers ...:!RSA`, que **desligam** o algoritmo e eram apontados;
+  - `modo = 'none'` na mesma linha de `algorithm` virava "JWT none".
+- **Falsos negativos corrigidos:** `alg: none` sem aspas, import direto de `...asymmetric.rsa` e `hashlib.new('md5')`.
+- **Checagem TLS:** quebrava com `--cafile` inexistente; aceitava IP de metadados de nuvem; podia tentar mais de um
+  endereço.
+
+Cada correção virou teste.
+
+## Roadmap
+
+O que ainda não está pronto fica em [BACKLOG.md](BACKLOG.md): CycloneDX de verdade, mais linguagens, grupo TLS
+negociado, pre-commit e avaliação em repositórios reais.
 
 ## Licença
 
