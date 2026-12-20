@@ -77,7 +77,11 @@ def _aplica(regra: Regra, caminho: Path) -> bool:
 def _resolver(regra: Regra, m: re.Match[str]) -> tuple[str, str, str, str] | None:
     """Preenche algoritmo/primitiva/risco/substituto das regras genéricas. None = descartar (falso positivo)."""
     alg, prim, risco, subst = regra.algoritmo, regra.primitiva, regra.risco, regra.substituto
-    if regra.id == "JS-PAR-DE-CHAVES":
+    if regra.id in ("TLS-PROTOCOLO-FRACO", "TLS-CIFRAS-CLASSICAS") and not _habilitado(regra.id, m.string):
+        return None  # ex.: "SSLProtocol all -SSLv3 -TLSv1" ou "ssl_ciphers HIGH:!RSA" DESLIGAM o algoritmo
+    if regra.id == "PY-IMPORT-PRIMITIVA":
+        alg = {"rsa": "RSA", "ec": "ECDSA", "dsa": "DSA", "dh": "DH", "ed25519": "Ed25519", "x25519": "X25519"}[m.group(1)]
+    elif regra.id == "JS-PAR-DE-CHAVES":
         alg = GRUPO_JS[m.group(2).lower()]
     elif regra.id == "JS-WEBCRYPTO":
         alg = GRUPO_JS[m.group(1).lower()]
@@ -112,6 +116,24 @@ def _resolver(regra: Regra, m: re.Match[str]) -> tuple[str, str, str, str] | Non
     if not subst:
         subst = substituto_de(prim)
     return alg, prim, risco, subst
+
+
+_DIRETIVA = re.compile(r"(?i)\b(ssl_protocols|SSLProtocol|MinProtocol|min_version|tls_min_version|minimum_tls_version|"
+                      r"ssl_ciphers|SSLCipherSuite|CipherString|cipher_suites)\b[\"']?\s*[:=]?\s*(.*)")
+_PROTOCOLO_FRACO = re.compile(r"(?i)^(SSLv3|TLSv1|TLSv1[.]?0|TLSv1[.]?1|TLS1_[01]|tls1[.][01])$")
+_TROCA_CLASSICA = re.compile(r"(?i)(^|[-_])(ECDHE|DHE|RSA)([-_]|$)")
+
+
+def _habilitado(regra_id: str, linha: str) -> bool:
+    """Só conta tokens LIGADOS: em Apache/OpenSSL, '-SSLv3' e '!RSA' significam desligado."""
+    m = _DIRETIVA.search(linha)
+    if not m:
+        return True
+    valor = m.group(2).split("#")[0]
+    tokens = [t.lstrip("+") for t in re.split(r"[\s:,;\[\]'\"]+", valor) if t and not t.startswith(("-", "!"))]
+    if regra_id == "TLS-PROTOCOLO-FRACO":
+        return any(_PROTOCOLO_FRACO.match(t) for t in tokens)
+    return any(_TROCA_CLASSICA.search(t) for t in tokens)
 
 
 def _trecho(linha: str) -> str:

@@ -72,7 +72,11 @@ REGRAS: list[Regra] = [
     Regra("PY-DSA", "Assinatura DSA em Python", "DSA", ASSINATURA, "vulneravel_quantico",
           _r(r"\bdsa\.generate_private_key\s*\(|\bDSA\.generate\s*\("), PYTHON, SUBSTITUTO_ASSINATURA),
     Regra("PY-HASH-FRACO", "Hash fraco (MD5/SHA-1) em Python", "MD5/SHA-1", HASH, "fraco_classico",
-          _r(r"\bhashlib\.(md5|sha1)\s*\(|\bhashes\.(MD5|SHA1)\s*\("), PYTHON, "SHA-256 ou SHA-3"),
+          _r(r"\bhashlib\.(md5|sha1)\s*\(|\bhashes\.(MD5|SHA1)\s*\(|\bhashlib\.new\s*\(\s*['\"](md5|sha1)['\"]"), PYTHON,
+          "SHA-256 ou SHA-3"),
+    Regra("PY-IMPORT-PRIMITIVA", "Import direto de primitiva clássica (cryptography)", "{grupo}", "{primitiva}",
+          "vulneravel_quantico",
+          _r(r"\bfrom\s+cryptography\.hazmat\.primitives\.asymmetric\.(rsa|ec|dsa|dh|ed25519|x25519)\s+import\b"), PYTHON, ""),
 
     # ---------------- JavaScript / TypeScript (node:crypto, WebCrypto, jsonwebtoken)
     Regra("JS-PAR-DE-CHAVES", "generateKeyPair com algoritmo clássico (Node.js)", "{grupo}", "{primitiva}",
@@ -99,7 +103,7 @@ REGRAS: list[Regra] = [
           _r(r"""(?i)\balg(orithm)?s?\b["']?\s*[:=]\s*\[?\s*["']?\b((RS|PS|ES)(256|384|512)|EdDSA)\b"""), TUDO,
           SUBSTITUTO_ASSINATURA + "; para JWT, acompanhar a padronização de ML-DSA em JOSE"),
     Regra("JWT-NONE", "JWT aceitando alg \"none\" (sem assinatura)", "none", ASSINATURA, "fraco_classico",
-          _r(r"""(?i)\balg(orithm)?s?\b["']?\s*[:=]\s*\[?[^\n\]]*["']none["']"""), TUDO,
+          _r(r"""(?i)\balg(orithm)?s?\b["']?\s*[:=]\s*\[?\s*(?:["']?[\w.-]+["']?\s*,\s*)*["']?none\b(?![\w-])"""), TUDO,
           "Remover \"none\" e fixar o algoritmo esperado no verificador"),
 
     # ---------------- TLS (nginx, Apache, OpenSSL, YAML)

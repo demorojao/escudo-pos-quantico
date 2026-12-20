@@ -98,3 +98,16 @@ def test_plano_coloca_cada_ativo_na_fase_certa(tmp_path: Path) -> None:
     assert ids["ML-DSA/SLH-DSA"] not in fases[0].ativos  # já pós-quântico fica fora do trabalho
     md = plano.para_markdown(list(fases.values()))
     assert "X25519MLKEM768" in md and "2030" in md and "2035" in md and "não é obrigação legal no Brasil" in md
+
+
+def test_html_escapa_nome_de_arquivo_trecho_e_projeto(tmp_path: Path) -> None:
+    from escudo_pq.cli import main
+
+    alvo = tmp_path / "alvo"
+    alvo.mkdir()
+    (alvo / "<img src=x onerror=alert(1)>.py").write_text(
+        "k = rsa.generate_private_key(65537, 2048)  # <script>alert(2)</script>\n", encoding="utf-8")
+    assert main(["escanear", str(alvo), "--saida", str(tmp_path / "saida"), "--projeto", "<b onclick=x>p</b>"]) == 0
+    html = (tmp_path / "saida" / "index.html").read_text(encoding="utf-8")
+    assert "<script>alert" not in html and "<img src=x" not in html and "<b onclick" not in html
+    assert "&lt;script&gt;" in html and "&lt;img src=x" in html

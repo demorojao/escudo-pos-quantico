@@ -101,3 +101,65 @@ def test_trecho_nao_carrega_base64_longo() -> None:
 def test_pasta_inexistente() -> None:
     with pytest.raises(NotADirectoryError):
         escanear(Path("/nao/existe/escudo"))
+
+
+# ------------------------------------------------------------------ achados da auditoria do código publicado
+
+
+@pytest.mark.parametrize(("nome", "linha"), [
+    ("apache.conf", "SSLProtocol all -SSLv3 -TLSv1 -TLSv1.1"),  # '-' DESLIGA o protocolo
+    ("apache.conf", "SSLProtocol all -SSLv3"),
+    ("n.conf", "ssl_ciphers HIGH:!aNULL:!MD5:!RSA;"),  # '!' DESLIGA a suíte
+    ("a.py", "algorithm = 'HS256'; modo = 'none'"),  # 'none' fora da lista de algoritmos
+    ("c.yaml", "algorithms: [HS256, nonetheless]"),
+])
+def test_auditoria_falsos_positivos_corrigidos(nome: str, linha: str) -> None:
+    assert _achados(nome, linha).achados == []
+
+
+@pytest.mark.parametrize(("nome", "linha", "regra"), [
+    ("apache.conf", "SSLProtocol +TLSv1.1 +TLSv1.2", "TLS-PROTOCOLO-FRACO"),  # '+' LIGA
+    ("c.yaml", "alg: none", "JWT-NONE"),  # sem aspas, comum em YAML
+    ("c.yaml", "algorithms: [RS256, none]", "JWT-NONE"),
+    ("a.py", "from cryptography.hazmat.primitives.asymmetric.rsa import generate_private_key", "PY-IMPORT-PRIMITIVA"),
+    ("a.py", "h = hashlib.new('md5')", "PY-HASH-FRACO"),
+])
+def test_auditoria_falsos_negativos_corrigidos(nome: str, linha: str, regra: str) -> None:
+    assert regra in [a.regra for a in _achados(nome, linha).achados]
+
+
+def test_nao_segue_link_simbolico(tmp_path: Path) -> None:
+    fora = tmp_path / "fora"
+    fora.mkdir()
+    (fora / "segredo.py").write_text("k = rsa.generate_private_key(65537, 2048)\n", encoding="utf-8")
+    alvo = tmp_path / "alvo"
+    alvo.mkdir()
+    (alvo / "link.py").symlink_to(fora / "segredo.py")
+    (alvo / "pasta").symlink_to(fora, target_is_directory=True)
+    assert escanear(alvo).achados == []
+
+
+def test_escanear_nao_usa_rede(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import socket
+
+    def proibido(*a, **k):  # type: ignore[no-untyped-def]
+        raise AssertionError("o scanner tentou abrir conexão de rede")
+
+    monkeypatch.setattr(socket, "socket", proibido)
+    monkeypatch.setattr(socket, "create_connection", proibido)
+    from escudo_pq.cli import DEMO
+
+    assert len(escanear(DEMO).achados) == 30
+
+
+def test_escanear_nao_altera_arquivos(tmp_path: Path) -> None:
+    import hashlib
+
+    from escudo_pq.cli import DEMO
+
+    def impressao() -> dict[str, str]:
+        return {p.as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in DEMO.rglob("*") if p.is_file()}
+
+    antes = impressao()
+    escanear(DEMO)
+    assert impressao() == antes
